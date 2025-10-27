@@ -1,0 +1,63 @@
+org: caobando9
+app: api-aws-crud
+service: practica-crud-serverless
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  region: us-east-1  
+  environment:
+    ITEMS_TABLE: ${param:itemTableName}
+    USERS_TABLE: ${param:userTableName}
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - dynamodb:Query
+            - dynamodb:Scan
+            - dynamodb:GetItem
+            - dynamodb:PutItem
+            - dynamodb:UpdateItem
+            - dynamodb:DeleteItem
+          Resource:
+            - Fn::GetAtt: [ItemsTable, Arn]
+            - Fn::GetAtt: [UsersTable, Arn]
+
+stages:
+  default:
+    params:
+      itemTableName: items-table-${sls:stage}
+      userTableName: users-table-${sls:stage}
+
+functions:
+  api:
+    handler: handler.handler
+    events:
+      - httpApi: "*"  # ✅ para exponer todas las rutas definidas en Express
+
+resources:
+  Resources:
+    ItemsTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${param:itemTableName}
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: itemId
+            AttributeType: S
+        KeySchema:
+          - AttributeName: itemId
+            KeyType: HASH
+
+    UsersTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${param:userTableName}
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: userId
+            AttributeType: S
+        KeySchema:
+          - AttributeName: userId
+            KeyType: HASH
